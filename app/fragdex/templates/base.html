@@ -33,6 +33,38 @@
     </nav>
     <div class="top-actions">
       <a class="whoami" href="/account" title="Account"><span class="name">{{ user.username }}</span><span class="role">{{ user.role }}</span></a>
+      {% if has_role(user, 'admin') %}
+      <details class="pop notify{{ ' has-update' if update.available }}">
+        <summary class="icon-box" title="{{ 'Fragdex ' ~ update.latest ~ ' is available' if update.available else 'Notifications' }}" aria-label="Notifications{{ ': Fragdex ' ~ update.latest ~ ' is available' if update.available }}"><svg class="i"><use href="#i-bell"/></svg></summary>
+        <div class="pop-body right notify-body">
+          <div class="pop-title">Notifications</div>
+          {% if update.available %}
+          <div class="notify-item">
+            <strong>Fragdex {{ update.latest }} is available</strong>
+            <p>This server runs {{ update.current }}.</p>
+            <p><a href="{{ update.url }}" target="_blank" rel="noopener noreferrer">Release notes</a> · <a href="https://d00msdaydevice.github.io/fragdex/administration/updating/" target="_blank" rel="noopener noreferrer">How to update</a></p>
+          </div>
+          {% elif not update.enabled %}
+          <p class="notify-empty">No notifications. Update checks are off (<code>UPDATE_CHECK</code> in <code>.env</code>).</p>
+          {% elif update.checked_at and not update.error %}
+          <p class="notify-empty">No notifications. Fragdex {{ update.current }} is up to date.</p>
+          {% else %}
+          <p class="notify-empty">No notifications.</p>
+          {% endif %}
+          {% if update.error %}<p class="notify-error">The last update check failed: {{ update.error }}</p>{% endif %}
+          {% if update.enabled %}
+          <div class="pop-foot notify-foot">
+            <span class="faint">{% if update.checked_at %}Checked {{ update.checked_at[:16] }} UTC{% else %}Not checked yet{% endif %}</span>
+            <form method="post" action="/admin/updates/check">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="next" value="{{ here }}">
+              <button class="btn btn-sm" type="submit"><svg class="i"><use href="#i-refresh"/></svg>Check now</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
       <form class="inline" method="post" action="/logout">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="icon-box" type="submit" title="Log out"><svg class="i"><use href="#i-logout"/></svg></button>

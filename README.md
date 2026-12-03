@@ -23,6 +23,8 @@ Designed for flexibility and portability, Fragdex includes the `fragdex-scan` de
 - **VPN detection**: a VPN, Tor, Proxy or Host label next to each IP, from free downloaded lists
   of network ranges matched on your server, plus optional proxycheck.io lookups for the rest.
   A list that can't be downloaded keeps its last copy.
+- **Update notifications**: for admins, a bell in the top bar turns yellow when a newer Fragdex release
+  is out on GitHub (checked every 4 hours; `UPDATE_CHECK=false` turns it off).
 - Optional Steam Web API enrichment: avatar, current Steam name, VAC/game bans, with
   live progress of the background refresh under Settings.
 - Notes and tags per player. Export any search as **CSV** (a summary row per player,

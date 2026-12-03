@@ -22,7 +22,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, apikeys, auth, config, db, discord_users, fragq, steam, vpn, worker
+from . import __version__, api, apikeys, auth, config, db, discord_users, fragq, steam, updates, vpn, worker
 from .importers.common import (STEAM64_RE, Sighting, clean_name, file_kind, is_local_ip, normalize_discord_id,
                                normalize_ip, normalize_name, normalize_steam_id, parse_date)
 from .importers.export import FORMAT_VERSION, ExportWriter
@@ -154,7 +154,7 @@ def flash(request: Request, msg, level="ok"):
 
 def render(request: Request, name, user, status_code=200, **ctx):
     ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []),
-               nav=ctx.get("nav", ""))
+               nav=ctx.get("nav", ""), update=updates.status(config.UPDATE_CHECK), here=request.url.path)
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
 
@@ -1449,6 +1449,32 @@ async def vpn_upload_delete(request: Request, kind: str):
     worker.wake_vpn()
     flash(request, f"Removed the uploaded {vpn.LABELS[kind]} list.")
     return back("/admin/settings#vpn")
+
+
+@app.post("/admin/updates/check")
+async def updates_check_now(request: Request):
+    """The bell's Check now: ask GitHub straight away, then go back to the page it was pressed on."""
+    require(request, "admin")
+    form = await checked_form(request)
+    here = str(form.get("next") or "/")
+    if not here.startswith("/") or here.startswith("//") or "\\" in here:
+        here = "/"
+    if not config.UPDATE_CHECK:
+        flash(request, "Update checks are turned off by UPDATE_CHECK in .env.", "error")
+        return back(here)
+
+    def run():
+        with db.get_db() as conn:   # opened in the thread that uses it
+            return updates.check(conn)
+
+    error = await run_in_threadpool(run)
+    if error:
+        flash(request, f"Update check failed: {error}", "error")
+    elif updates.is_newer(updates.state["latest"]):
+        flash(request, f"Fragdex {updates.state['latest']} is available. This server runs {__version__}.")
+    else:
+        flash(request, f"Fragdex {__version__} is up to date.")
+    return back(here)
 
 
 @app.get("/admin/settings/steam.json")

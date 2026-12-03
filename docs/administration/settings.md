@@ -2,7 +2,7 @@
 
 ## The Settings page
 
-**Settings** (admins only) has five panels.
+**Settings** (admins only) has six panels.
 
 **Steam Web API**: the key and live refresh progress. See [Steam Web API](steam.md).
 
@@ -11,6 +11,8 @@
 **Discord usernames**: the bot token used to look up usernames for Discord IDs, and its progress. See [Discord usernames](discord.md).
 
 **FragQ links**: the connections that read Steam and Discord links from FragQ servers. See [FragQ links](fragq.md).
+
+**VPN detection**: the base lists of VPN, Tor and hosting ranges, the proxycheck.io key and how far lookups have got. See [VPN detection](vpn.md).
 
 **Fragdex API**: the base URL and the API keys other programs use, such as the [minqlx plugin](../integrations/minqlx-plugin.md). See [API](../integrations/api.md).
 
@@ -54,6 +56,7 @@ docker compose up -d
 | `FRAGQ_URL`, `FRAGQ_KEY` | none | Address and connector key of one trusted [FragQ server](fragq.md). More can be added on the Settings page. |
 | `FRAGQ_SYNC_MINUTES` | `15` | How often every FragQ server is checked for links. |
 | `PROXYCHECK_KEY` | none | Optional [proxycheck.io](vpn.md#proxycheckio-lookups) key for VPN detection. Overrides a key saved on the Settings page. |
+| `UPDATE_CHECK` | `true` | Check GitHub for a newer Fragdex release every 4 hours. See [Updating](updating.md#knowing-when-to-update). `false` turns it off. |
 
 ### Importing
 

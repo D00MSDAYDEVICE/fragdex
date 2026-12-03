@@ -4,6 +4,16 @@ All notable changes to Fragdex. Versions follow [Semantic Versioning](https://se
 
 To update, see [Updating](https://d00msdaydevice.github.io/fragdex/administration/updating/). Existing databases are upgraded automatically when the new version starts.
 
+## 1.5.1 (2026-12-03)
+
+### Added
+
+- **Update notifications** for admins. A bell in the top bar, to the left of **Log out**, turns yellow when a newer Fragdex release is out on GitHub, and shows the new version with links to its release notes and the update instructions. Fragdex checks every 4 hours, counted across restarts, and **Check now** checks straight away. A failed check keeps the last result and says why. `UPDATE_CHECK=false` turns it off.
+
+### Fixed
+
+- `.env.example` was missing `PROXYCHECK_KEY`, and the Settings documentation didn't list the VPN detection panel.
+
 ## 1.5.0 (2026-11-27)
 
 ### Added

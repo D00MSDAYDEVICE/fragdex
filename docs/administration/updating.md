@@ -2,6 +2,12 @@
 
 Your data is not in the project folder: the database and certificates live in Docker volumes (`fragdex_fragdex_data`, `fragdex_caddy_data`, `fragdex_caddy_config`), and your settings in `.env`. Updating replaces the program and keeps all of that.
 
+## Knowing when to update
+
+Admins have a bell in the top bar, to the left of **Log out**, that turns yellow when a newer Fragdex release is out. Editors and viewers don't see it. Click it to see the new version, with links to its release notes and to this page.
+
+Fragdex asks GitHub for the latest release every 4 hours. The request contains nothing about your server or players, only the Fragdex version as its User-Agent. Drafts and pre-releases don't count. If a check fails, the bell keeps what the last one found and says why. **Check now** in the bell checks straight away. To turn the checks off, set `UPDATE_CHECK=false` in `.env`.
+
 ## Update
 
 === "With git"

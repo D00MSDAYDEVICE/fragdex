@@ -1,4 +1,4 @@
-"""Background threads: import queue, watched folder scanner, Steam and Discord refreshers, VPN detection."""
+"""Background threads: import queue, watched folder scanner, Steam and Discord refreshers, VPN detection, update check."""
 import hashlib
 import logging
 import os
@@ -7,7 +7,7 @@ import threading
 import time
 import traceback
 
-from . import apikeys, config, db, discord_users, fragq, steam, vpn
+from . import apikeys, config, db, discord_users, fragq, steam, updates, vpn
 from .importers.common import file_kind
 from .importers.demo import parse_demo
 from .importers.export import read_export
@@ -23,6 +23,7 @@ _vpn_wake = threading.Event()
 _vpn_refresh = threading.Event()   # download the base lists on the next run, whenever they were last downloaded
 _vpn_only = set()                  # ...only these lists; empty = all of them
 _vpn_lock = threading.Lock()
+_update_wake = threading.Event()
 _started = False
 # steam_state: idle | running | error | nokey;  steam_batch_secs: smoothed time per 100-player batch
 status = {"watch_last_scan": None, "watch_error": None, "steam_last_run": None, "steam_state": "idle",
@@ -46,6 +47,11 @@ def wake_discord():
 
 def wake_fragq():
     _fragq_wake.set()
+
+
+def wake_updates():
+    """Check GitHub for a new release now."""
+    _update_wake.set()
 
 
 def wake_vpn(refresh=False, only=None):
@@ -509,6 +515,26 @@ def vpn_detection():
         _vpn_wake.clear()
 
 
+def update_checker():
+    """Every updates.CHECK_HOURS, counted from the last check, so restarts don't add requests."""
+    try:
+        with db.get_db() as conn:
+            updates.load(conn)
+    except Exception:  # noqa: BLE001
+        log.warning("update check: couldn't read the last result: %s", traceback.format_exc())
+    while True:
+        delay = updates.due()
+        if delay and not _update_wake.is_set():
+            _update_wake.wait(delay)
+        _update_wake.clear()
+        try:
+            with db.get_db() as conn:
+                updates.check(conn)
+        except Exception:  # noqa: BLE001 - keep the thread alive
+            log.warning("update check failed: %s", traceback.format_exc())
+            _update_wake.wait(3600)
+
+
 def steam_refresher():
     last_batch = None
     while True:
@@ -557,5 +583,8 @@ def start():
     if _started:
         return
     _started = True
-    for target in (import_worker, watcher, steam_refresher, discord_refresher, fragq_sync, vpn_detection):
+    targets = [import_worker, watcher, steam_refresher, discord_refresher, fragq_sync, vpn_detection]
+    if config.UPDATE_CHECK:
+        targets.append(update_checker)
+    for target in targets:
         threading.Thread(target=target, name=target.__name__, daemon=True).start()

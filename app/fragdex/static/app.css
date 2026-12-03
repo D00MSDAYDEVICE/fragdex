@@ -143,6 +143,19 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .icon-box { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 7px; padding: 0;
             border: 1px solid var(--border-2); background: transparent; color: var(--muted); cursor: pointer; }
 .icon-box:hover { color: var(--text); border-color: var(--faint); }
+/* notifications bell: yellow while a newer Fragdex release is out */
+details.notify > summary.icon-box { display: grid; gap: 0; height: 40px; padding: 0; font: inherit; border-radius: 7px; }
+details.notify > summary.icon-box .i { width: 18px; height: 18px; }
+details.notify.has-update > summary.icon-box { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+                                               background: var(--warn-soft); }
+details.notify.has-update[open] > summary.icon-box { color: var(--warn); }
+.pop-body.notify-body { width: 320px; padding: 10px 12px; }
+.notify-item strong { display: block; color: var(--warn); margin-bottom: 4px; }
+.notify-item p, .notify-empty, .notify-error { margin: 4px 0; font-size: 13px; }
+.notify-empty { color: var(--muted); }
+.notify-error { color: var(--warn); font-size: 12.5px; }
+.pop-foot.notify-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 8px 0 0; }
+.notify-foot form { margin: 0; }
 .theme-switch { position: relative; width: 56px; height: 30px; border-radius: 15px; padding: 0; cursor: pointer;
                 border: 1px solid var(--border-2); background: var(--panel-2); color: var(--muted); }
 .theme-switch .i { position: absolute; left: 8px; top: 7px; width: 14px; height: 14px; }
@@ -582,6 +595,8 @@ pre.example { margin: 0; padding: 10px 12px; border-radius: 6px; background: var
   .nav a span { display: none; }
   .top-actions { gap: 6px; }
   .icon-box { width: 36px; height: 36px; }
+  details.notify > summary.icon-box { height: 36px; }
+  details.notify .pop-body { top: 64px; bottom: auto; }
   .ptable th { top: 58px; }
   main { padding: 24px 16px 48px; }
   h1 { font-size: 24px; }

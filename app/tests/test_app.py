@@ -8,7 +8,8 @@ import pytest
 
 _tmp = tempfile.mkdtemp(prefix="fragdex-test-")
 os.environ.update(DATA_DIR=_tmp, WATCH_DIR=os.path.join(_tmp, "watch"), TLS_MODE="off",
-                  ADMIN_USERNAME="admin", ADMIN_PASSWORD="test-password-123", WATCH_INTERVAL="10")
+                  ADMIN_USERNAME="admin", ADMIN_PASSWORD="test-password-123", WATCH_INTERVAL="10",
+                  UPDATE_CHECK="0")   # no requests to GitHub from the tests
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -1210,10 +1211,12 @@ def test_viewer_role(client):
     assert client.get("/download/qlsm/fragdex-qlsm-addon.zip").status_code == 403
     assert client.get("/admin/settings/fragq.json").status_code == 403
     assert client.get("/admin/settings/vpn.json").status_code == 403
-    for path in ("/admin/vpn", "/admin/vpn/key", "/admin/vpn/refresh", "/admin/vpn/anyway", "/admin/vpn/upload"):
+    for path in ("/admin/vpn", "/admin/vpn/key", "/admin/vpn/refresh", "/admin/vpn/anyway", "/admin/vpn/upload",
+                 "/admin/updates/check"):
         assert client.post(path, data={"csrf": token}).status_code == 403
     r = client.get("/player/76561197960287930")
     assert r.status_code == 200 and "/notes" not in r.text
+    assert "notify" not in r.text and "#i-bell" not in r.text     # update notifications are for admins
 
 
 def test_security_headers(client):
@@ -1635,3 +1638,98 @@ def test_vpn_pages_api_and_links(client):
     assert '<th class="c-vpn">' not in client.get("/").text
     with db.get_db() as conn:
         _vpn_reset(conn)
+
+
+# ---------------------------------------------------------------- update check
+
+class _FakeGithub:
+    """Stands in for httpx.Client when asking GitHub for the latest release: a (status, body) or an exception."""
+    def __init__(self, answer):
+        self.answer, self.urls = answer, []
+
+    def get(self, url):
+        self.urls.append(url)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        status, body = self.answer
+
+        class R:
+            status_code = status
+
+            def json(self):
+                if body is None:
+                    raise ValueError("not JSON")
+                return body
+        return R()
+
+    def close(self):
+        pass
+
+
+def test_update_versions():
+    from fragdex import updates
+    assert updates.parse_version("v1.5.0") == (1, 5, 0) and updates.parse_version("1.10.2") == (1, 10, 2)
+    assert updates.parse_version("latest") is None
+    assert updates.is_newer("v1.10.0", "1.9.9") and not updates.is_newer("1.5.0", "1.5.0")
+    assert not updates.is_newer("1.4.9", "1.5.0") and not updates.is_newer("", "1.5.0")
+
+
+def test_update_check(monkeypatch):
+    import httpx
+    from fragdex import updates
+    saved = dict(updates.state)
+    try:
+        with db.get_db() as conn:
+            fake = _FakeGithub((200, {"tag_name": "v9.0.0", "html_url": "https://github.com/D00MSDAYDEVICE/fragdex/releases/tag/v9.0.0"}))
+            assert updates.check(conn, fake) == ""
+            assert fake.urls == [updates.LATEST_URL]
+            assert updates.state["latest"] == "9.0.0" and updates.status()["available"]
+            assert updates.status()["url"].endswith("/releases/tag/v9.0.0")
+            assert 4 * 3600 - 60 < updates.due() <= 4 * 3600
+            # a failed check keeps what the last good one found
+            assert updates.check(conn, _FakeGithub((503, {}))) == "GitHub answered HTTP 503."
+            assert updates.state["latest"] == "9.0.0" and updates.status()["error"]
+            assert updates.check(conn, _FakeGithub(httpx.ConnectTimeout("slow"))) == "Couldn't reach GitHub: it timed out."
+            assert "didn't name" in updates.check(conn, _FakeGithub((200, None)))
+            # a link elsewhere is replaced by the releases page, and it all survives a restart
+            assert updates.check(conn, _FakeGithub((200, {"tag_name": "v9.1.0", "html_url": "https://example.com/x"}))) == ""
+            assert updates.state["url"] == updates.RELEASES_PAGE
+            updates.state.update(latest="", url="", checked_at="", error="")
+            updates.load(conn)
+            assert updates.state["latest"] == "9.1.0" and updates.state["error"] == ""
+            # no release published: nothing to offer
+            assert updates.check(conn, _FakeGithub((404, {"message": "Not Found"}))) == ""
+            assert updates.state["latest"] == "" and not updates.status()["available"]
+            assert not updates.status(enabled=False)["available"]
+    finally:
+        updates.state.update(saved)
+
+
+def test_update_bell(client, monkeypatch):
+    from fragdex import config, updates
+    saved = dict(updates.state)
+    monkeypatch.setattr(config, "UPDATE_CHECK", True)
+    try:
+        assert login(client).status_code == 303
+        updates.state.update(latest="1.0.0", url="", checked_at="2026-12-03 08:00:00", error="")
+        page = client.get("/").text
+        assert 'class="pop notify"' in page and "up to date" in page and "Check now" in page
+        updates.state.update(latest="99.0.0", url="https://github.com/D00MSDAYDEVICE/fragdex/releases/tag/v99.0.0")
+        page = client.get("/tags").text
+        assert 'class="pop notify has-update"' in page and "Fragdex 99.0.0 is available" in page
+        assert 'href="https://github.com/D00MSDAYDEVICE/fragdex/releases/tag/v99.0.0"' in page
+
+        fake = _FakeGithub((200, {"tag_name": "v99.1.0", "html_url": "https://github.com/D00MSDAYDEVICE/fragdex/releases/tag/v99.1.0"}))
+        monkeypatch.setattr(updates, "_client", lambda: fake)
+        r = client.post("/admin/updates/check", data={"csrf": csrf_of(page), "next": "/tags"}, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/tags"
+        assert "Fragdex 99.1.0 is available" in client.get("/tags").text
+        for bad in ("//evil.example", "https://evil.example", "/\\evil"):
+            r = client.post("/admin/updates/check", data={"csrf": csrf_of(page), "next": bad}, follow_redirects=False)
+            assert r.headers["location"] == "/"
+
+        monkeypatch.setattr(config, "UPDATE_CHECK", False)
+        page = client.get("/").text
+        assert "has-update" not in page and "Update checks are off" in page
+    finally:
+        updates.state.update(saved)
