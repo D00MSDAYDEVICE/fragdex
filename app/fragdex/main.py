@@ -251,6 +251,7 @@ async def account_password(request: Request):
 def read_filters(request: Request):
     qp = request.query_params
     f = {k: qp.get(k, "").strip() for k in ("q", "tag", "source", "bans", "seen_from", "seen_to", "sort", "dir")}
+    f["tagged"] = qp.get("tagged") == "1"
     f["has_ip"] = qp.get("has_ip") == "1"
     f["has_discord"] = qp.get("has_discord") == "1"
     f["verified"] = qp.get("verified") == "1"

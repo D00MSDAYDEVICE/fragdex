@@ -167,7 +167,8 @@ def players(request: Request, key=Depends(api_key)):
          "sort": qp.get("sort", "last_seen"), "dir": qp.get("dir", "desc"),
          "has_ip": qp.get("has_ip") in ("1", "true"), "has_discord": qp.get("has_discord") in ("1", "true"),
          "verified": qp.get("verified") in ("1", "true"),
-         "has_alts": qp.get("linked") in ("1", "true"), "vpn": qp.get("vpn") in ("1", "true")}
+         "has_alts": qp.get("linked") in ("1", "true"), "vpn": qp.get("vpn") in ("1", "true"),
+         "tagged": qp.get("tagged") in ("1", "true")}
     if f["source"] and f["source"] not in SOURCES:
         raise ApiError(400, f"source must be one of: {', '.join(SOURCES)}.")
     if f["bans"] and f["bans"] not in BANS:

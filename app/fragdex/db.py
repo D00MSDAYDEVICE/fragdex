@@ -550,6 +550,8 @@ def build_filter(f, ips=True, notes=True):
     if tag:
         where.append("p.steam_id IN (SELECT steam_id FROM player_tags WHERE tag_id = ?)")
         params.append(int(tag))
+    if f.get("tagged"):
+        where.append("p.steam_id IN (SELECT steam_id FROM player_tags)")
     source = f.get("source")
     if source:
         where.append("p.steam_id IN (SELECT steam_id FROM sightings WHERE source = ?)")

@@ -52,6 +52,7 @@
     </select>
     {% endif %}
     <span class="sep"></span>
+    <label class="check" title="Players with any tag"><input type="checkbox" name="tagged" value="1" data-autosubmit {{ 'checked' if f.tagged }}>Tags only</label>
     <label class="check"><input type="checkbox" name="has_ip" value="1" data-autosubmit {{ 'checked' if f.has_ip }}>Has IP</label>
     <label class="check"><input type="checkbox" name="has_discord" value="1" data-autosubmit {{ 'checked' if f.has_discord }}>Has Discord</label>
     <label class="check"><input type="checkbox" name="verified" value="1" data-autosubmit {{ 'checked' if f.verified }}>Verified Steam ID</label>

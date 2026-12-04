@@ -4,6 +4,12 @@ All notable changes to Fragdex. Versions follow [Semantic Versioning](https://se
 
 To update, see [Updating](https://d00msdaydevice.github.io/fragdex/administration/updating/). Existing databases are upgraded automatically when the new version starts.
 
+## 1.5.2 (2026-12-03)
+
+### Added
+
+- A **Tags only** filter on the Players page lists only players with a tag, any tag. The API takes `tagged=1`.
+
 ## 1.5.1 (2026-12-03)
 
 ### Added

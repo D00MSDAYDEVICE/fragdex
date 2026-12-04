@@ -86,6 +86,7 @@ Search and filter players, like the Players page. Parameters, all optional:
 | `source` | `demo`, `log`, `xlsx`, `csv`, `manual`, `api` or `fragq`. |
 | `bans` | `vac`, `any` or `clean`. |
 | `has_ip`, `has_discord`, `verified`, `linked` | `1` for only players with an IP address / with a Discord ID / with a verified Steam ID / with linked accounts. |
+| `tagged` | `1` for only players with any tag. |
 | `vpn` | `1` for only players with any address that is a VPN, Tor exit or proxy. See [VPN detection](../administration/vpn.md). |
 | `seen_from`, `seen_to` | Last-seen date range, `YYYY-MM-DD`. |
 | `sort`, `dir` | `last_seen` (default), `first_seen`, `name`, `steam_id`, `discord`, `aliases`, `ips` or `alts`; `desc` (default) or `asc`. |

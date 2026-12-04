@@ -26,6 +26,7 @@ The row under the search box narrows the list further. Drop-downs and check boxe
 | Filter | Shows |
 |---|---|
 | **All tags** | players with the chosen tag. See [Tags and notes](tags-and-notes.md). |
+| **Tags only** | players with any tag. |
 | **Any source** | players with at least one record from demos, logs, XLSX, CSV or manual entry. |
 | **Any ban status** | *VAC banned*, *Any Steam ban* (VAC, game or community ban) or *No bans*. Only shown once a [Steam Web API key](../administration/steam.md) is set. |
 | **Has IP** | players with at least one known IP address. Demos contain no IPs, so this hides demo-only players. |

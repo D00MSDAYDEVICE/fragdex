@@ -344,6 +344,32 @@ def test_discord_links_import_and_usernames(client, monkeypatch):
     assert row["discord_name"] == "" and row["discord_checked_at"] is None
 
 
+def test_tags_only_filter(client):
+    from fragdex.importers.common import Sighting
+
+    one, two, plain = (f"7656119800000082{i}" for i in range(3))
+    with db.get_db() as conn:
+        db.add_sightings(conn, [Sighting(steam_id=s, name=f"TagOnly{i}", ip="") for i, s in
+                                enumerate((one, two, plain))], "manual")
+        db.refresh_players(conn, [one, two, plain])
+        conn.execute("INSERT OR IGNORE INTO tags(name, color) VALUES('tagonly-a', '#e8562a'), ('tagonly-b', '#2fd47f')")
+        conn.execute("INSERT INTO player_tags SELECT ?, id FROM tags WHERE name='tagonly-a'", (one,))
+        conn.execute("INSERT INTO player_tags SELECT ?, id FROM tags WHERE name IN ('tagonly-a', 'tagonly-b')", (two,))
+    assert login(client).status_code == 303
+
+    def listed(qs):
+        return sorted(set(re.findall(r"<code>(7656119800000082\d)</code>", client.get(f"/?q=TagOnly&per=250&{qs}").text)))
+
+    assert listed("") == [one, two, plain]
+    assert listed("tagged=1") == [one, two]               # a player with two tags is listed once
+    page = client.get("/?q=TagOnly&tagged=1").text
+    assert 'name="tagged" value="1" data-autosubmit checked' in page and ">Tags only<" in page
+    assert "tagged=1" in re.search(r'href="\?([^"]*sort=discord[^"]*)"', page).group(1)   # sorting keeps it
+    key, _ = _create_key(client)
+    got = _api(client, key, "/players?q=TagOnly&tagged=1").json()
+    assert sorted(p["steam_id"] for p in got["players"]) == [one, two]
+
+
 def test_discord_sort_and_filter(client):
     from fragdex.importers.common import Sighting
 
