@@ -4,6 +4,12 @@ All notable changes to Fragdex. Versions follow [Semantic Versioning](https://se
 
 To update, see [Updating](https://d00msdaydevice.github.io/fragdex/administration/updating/). Existing databases are upgraded automatically when the new version starts.
 
+## 1.5.4 (2026-12-09)
+
+### Changed
+
+- Searching for part of a Steam ID matches it anywhere in the ID, not only at the start: `9898` finds a player whose SteamID64 ends in 9898.
+
 ## 1.5.2 (2026-12-03)
 
 ### Added

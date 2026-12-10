@@ -543,7 +543,8 @@ def build_filter(f, ips=True, notes=True):
                 OR lower(p.discord_id) LIKE ? ESCAPE '\\'
                 OR lower(p.discord_name) LIKE ? ESCAPE '\\'""" + (" OR lower(p.notes) LIKE ? ESCAPE '\\'" if notes else "")
                 + ")")
-            params += [prefix, _like(key)] + ([prefix] if ips else []) + [_like(key), _like(q.lower().lstrip("@")), _like(q.lower().lstrip("@"))]
+            # any part of a Steam ID matches; IP addresses match by prefix
+            params += [_like(q), _like(key)] + ([prefix] if ips else []) + [_like(key), _like(q.lower().lstrip("@")), _like(q.lower().lstrip("@"))]
             if notes:
                 params.append(_like(key))
     tag = f.get("tag")

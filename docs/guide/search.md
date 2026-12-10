@@ -11,7 +11,7 @@ Type in the search box and press ++enter++ or **Search**. One box covers everyth
 | You type | Finds players |
 |---|---|
 | A name, such as `rail` | who used a name containing it, at any time. Case and Quake colour codes are ignored, so `railgun` finds <span class="q1">Rail</span>gun. Also matches the current Steam name. |
-| A Steam ID, such as `76561198` | whose SteamID64 starts with it. |
+| A Steam ID or any part of one, such as `76561198` or `9898` | whose SteamID64 contains it. |
 | A Discord ID or username, such as `80351110224678912` or `frostbite`, including usernames [looked up from Discord](../administration/discord.md) | whose [Discord ID](player-profile.md#discord-id) contains it. |
 | An IP address, such as `203.0.113.45` | seen on that IP. A partial address such as `203.0.113.` matches the whole range by prefix. |
 | A CIDR range, such as `203.0.113.0/24` or `2001:db8::/32` | seen on any IP inside the range (IPv4 or IPv6). |

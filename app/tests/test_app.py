@@ -344,6 +344,26 @@ def test_discord_links_import_and_usernames(client, monkeypatch):
     assert row["discord_name"] == "" and row["discord_checked_at"] is None
 
 
+def test_partial_steam_id_search(client):
+    from fragdex.importers.common import Sighting
+
+    ends, middle, other = "76561198000083147", "76561198031470001", "76561198000083200"
+    with db.get_db() as conn:
+        db.add_sightings(conn, [Sighting(steam_id=s, name=f"PartId{i}", ip="") for i, s in
+                                enumerate((ends, middle, other))], "manual")
+        db.refresh_players(conn, [ends, middle, other])
+    assert login(client).status_code == 303
+
+    def found(q):
+        return sorted(set(re.findall(r"<code>(765611980\d{8})</code>", client.get(f"/?q={q}&per=250").text)))
+
+    assert found("3147") == [ends, middle]          # the end or the middle of an ID, not only the start
+    assert found("83200") == [other]
+    assert found("765611980000832") == [other]      # a prefix still works
+    key, _ = _create_key(client)
+    assert [p["steam_id"] for p in _api(client, key, "/players?q=83147").json()["players"]] == [ends]
+
+
 def test_tags_only_filter(client):
     from fragdex.importers.common import Sighting
 
